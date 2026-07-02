@@ -1,0 +1,1051 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>CodeHub · Consola interna</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
+        rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0b0f16;
+            --bg-elev: #0e131c;
+            --panel: #131924;
+            --panel-2: #181f2d;
+            --border: #242c3d;
+            --border-soft: #1c2333;
+            --text: #e8ecf4;
+            --text-dim: #8892a6;
+            --text-faint: #565f74;
+            --cliente: #e8a33d;
+            --empleado: #4fb3d9;
+            --perfil: #b28dfa;
+            --proyecto: #34d399;
+            --danger: #f2665f;
+            --ok: #34d399;
+            --warn: #e8a33d;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            height: 100%;
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: 'Inter', system-ui, sans-serif;
+            -webkit-font-smoothing: antialiased;
+            margin: 0;
+            min-height: 100vh;
+        }
+
+        .font-display {
+            font-family: 'Space Grotesk', sans-serif;
+            letter-spacing: -0.01em;
+        }
+
+        .font-mono {
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .bg-atmosfera {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            pointer-events: none;
+            background-image:
+                radial-gradient(circle at 15% 10%, rgba(79, 179, 217, 0.10), transparent 40%),
+                radial-gradient(circle at 85% 85%, rgba(52, 211, 153, 0.08), transparent 45%),
+                linear-gradient(var(--border-soft) 1px, transparent 1px),
+                linear-gradient(90deg, var(--border-soft) 1px, transparent 1px);
+            background-size: auto, auto, 42px 42px, 42px 42px;
+            background-position: 0 0, 0 0, -1px -1px, -1px -1px;
+            opacity: 0.6;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /* ---------- Auth ---------- */
+        .vista-auth {
+            position: relative;
+            z-index: 1;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+        }
+
+        .tarjeta-auth {
+            width: 100%;
+            max-width: 400px;
+            background: linear-gradient(180deg, var(--panel), var(--panel-2));
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 32px 28px;
+            box-shadow: 0 20px 60px -20px rgba(0, 0, 0, 0.6);
+            animation: entrar 0.5s ease both;
+        }
+
+        .prompt-field {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: var(--bg-elev);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 10px 12px;
+            transition: border-color 0.15s ease;
+        }
+
+        .prompt-field:focus-within {
+            border-color: var(--empleado);
+        }
+
+        .prompt-field .simbolo {
+            color: var(--text-faint);
+            font-size: 13px;
+            user-select: none;
+        }
+
+        .prompt-field input,
+        .prompt-field select {
+            background: transparent;
+            border: none;
+            outline: none;
+            color: var(--text);
+            font-size: 14px;
+            width: 100%;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .prompt-field select option {
+            background: var(--panel);
+            color: var(--text);
+        }
+
+        label.etiqueta {
+            display: block;
+            font-size: 11.5px;
+            color: var(--text-dim);
+            margin-bottom: 6px;
+            font-family: 'JetBrains Mono', monospace;
+            letter-spacing: 0.02em;
+        }
+
+        .btn-primario {
+            background: var(--empleado);
+            color: #06141c;
+            font-weight: 600;
+            border: none;
+            border-radius: 8px;
+            padding: 11px 16px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: filter 0.15s ease, transform 0.1s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn-primario:hover {
+            filter: brightness(1.1);
+        }
+
+        .btn-primario:active {
+            transform: scale(0.98);
+        }
+
+        .btn-primario:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .btn-secundario {
+            background: transparent;
+            color: var(--text-dim);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 9px 14px;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .btn-secundario:hover {
+            color: var(--text);
+            border-color: var(--text-faint);
+        }
+
+        .btn-peligro {
+            background: rgba(242, 102, 95, 0.1);
+            color: var(--danger);
+            border: 1px solid rgba(242, 102, 95, 0.3);
+            border-radius: 7px;
+            padding: 7px 10px;
+            font-size: 12.5px;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .btn-peligro:hover {
+            background: rgba(242, 102, 95, 0.18);
+        }
+
+        .enlace-sutil {
+            color: var(--text-dim);
+            font-size: 13px;
+            cursor: pointer;
+            text-decoration: none;
+        }
+
+        .enlace-sutil:hover {
+            color: var(--empleado);
+        }
+
+        /* ---------- App shell ---------- */
+        #vista-app {
+            position: relative;
+            z-index: 1;
+            display: flex;
+            min-height: 100vh;
+        }
+
+        #sidebar {
+            width: 230px;
+            flex-shrink: 0;
+            background: var(--bg-elev);
+            border-right: 1px solid var(--border-soft);
+            display: flex;
+            flex-direction: column;
+            padding: 20px 14px;
+            position: sticky;
+            top: 0;
+            height: 100vh;
+        }
+
+        #panel-principal {
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .marca {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            padding: 0 8px 22px 8px;
+        }
+
+        .marca-punto {
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            background: var(--ok);
+            box-shadow: 0 0 10px var(--ok);
+            animation: pulso 2.4s ease-in-out infinite;
+        }
+
+        .nav-btn {
+            display: flex;
+            align-items: center;
+            gap: 11px;
+            width: 100%;
+            text-align: left;
+            background: transparent;
+            border: none;
+            color: var(--text-dim);
+            padding: 10px 12px;
+            border-radius: 8px;
+            font-size: 13.5px;
+            font-weight: 500;
+            cursor: pointer;
+            margin-bottom: 3px;
+            border-left: 2px solid transparent;
+            transition: background 0.15s ease, color 0.15s ease;
+        }
+
+        .nav-btn svg {
+            width: 17px;
+            height: 17px;
+            flex-shrink: 0;
+            opacity: 0.8;
+        }
+
+        .nav-btn:hover {
+            background: var(--panel);
+            color: var(--text);
+        }
+
+        .nav-btn.activo {
+            background: var(--panel-2);
+            color: var(--text);
+            border-left-color: var(--nav-accent, var(--empleado));
+        }
+
+        .nav-btn .contador {
+            margin-left: auto;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+            color: var(--text-faint);
+            background: var(--panel);
+            padding: 1px 6px;
+            border-radius: 5px;
+        }
+
+        .nav-btn.activo .contador {
+            color: var(--text);
+        }
+
+        #topbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 16px 28px;
+            border-bottom: 1px solid var(--border-soft);
+            background: rgba(11, 15, 22, 0.7);
+            backdrop-filter: blur(6px);
+            position: sticky;
+            top: 0;
+            z-index: 5;
+        }
+
+        .prompt-sesion {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12.5px;
+            color: var(--text-dim);
+        }
+
+        .prompt-sesion .usr {
+            color: var(--ok);
+        }
+
+        .badge-rol {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 10.5px;
+            letter-spacing: 0.03em;
+            padding: 3px 8px;
+            border-radius: 5px;
+            border: 1px solid var(--border);
+            color: var(--text-dim);
+            text-transform: uppercase;
+        }
+
+        main {
+            padding: 26px 28px 60px 28px;
+            max-width: 1280px;
+        }
+
+        .seccion-entidad {
+            animation: entrar 0.4s ease both;
+        }
+
+        .cabecera-seccion {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            margin-bottom: 18px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .titulo-seccion {
+            font-size: 20px;
+            font-weight: 600;
+        }
+
+        .subtitulo-seccion {
+            font-size: 13px;
+            color: var(--text-dim);
+            margin-top: 2px;
+        }
+
+        .layout-entidad {
+            display: grid;
+            grid-template-columns: 340px 1fr;
+            gap: 22px;
+            align-items: start;
+        }
+
+        @media (max-width: 900px) {
+            .layout-entidad {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .panel-form {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 18px;
+            border-left: 3px solid var(--form-accent, var(--empleado));
+            transition: border-color 0.2s ease;
+        }
+
+        .panel-form.modo-edicion {
+            border-left-color: var(--warn);
+        }
+
+        .panel-form h3 {
+            font-size: 13px;
+            font-weight: 600;
+            margin: 0 0 14px 0;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .campo {
+            margin-bottom: 12px;
+        }
+
+        .campo input,
+        .campo select,
+        .campo textarea {
+            width: 100%;
+            background: var(--bg-elev);
+            border: 1px solid var(--border);
+            border-radius: 7px;
+            padding: 9px 10px;
+            color: var(--text);
+            font-size: 13.5px;
+            outline: none;
+            font-family: 'Inter', sans-serif;
+            transition: border-color 0.15s ease;
+        }
+
+        .campo textarea {
+            resize: vertical;
+            min-height: 64px;
+        }
+
+        .campo input:focus,
+        .campo select:focus,
+        .campo textarea:focus {
+            border-color: var(--form-accent, var(--empleado));
+        }
+
+        .campo label {
+            display: block;
+            font-size: 11.5px;
+            color: var(--text-dim);
+            margin-bottom: 5px;
+        }
+
+        .lista-check {
+            max-height: 130px;
+            overflow-y: auto;
+            background: var(--bg-elev);
+            border: 1px solid var(--border);
+            border-radius: 7px;
+            padding: 8px 10px;
+        }
+
+        .lista-check label {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            font-size: 12.5px;
+            padding: 4px 0;
+            color: var(--text-dim);
+        }
+
+        .lista-check label:hover {
+            color: var(--text);
+        }
+
+        .fila-botones {
+            display: flex;
+            gap: 8px;
+            margin-top: 14px;
+        }
+
+        .insignia-edicion {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+            color: var(--warn);
+            background: rgba(232, 163, 61, 0.1);
+            border: 1px solid rgba(232, 163, 61, 0.3);
+            padding: 2px 8px;
+            border-radius: 5px;
+            margin-left: 8px;
+        }
+
+        .rejilla {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+            gap: 12px;
+        }
+
+        .ficha {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-left: 3px solid var(--ficha-accent, var(--empleado));
+            border-radius: 10px;
+            padding: 14px;
+            animation: entrar 0.35s ease both;
+            transition: transform 0.15s ease, border-color 0.15s ease;
+        }
+
+        .ficha:hover {
+            transform: translateY(-2px);
+            border-color: var(--text-faint);
+        }
+
+        .ficha-cabecera {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+
+        .ficha-id {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 10.5px;
+            color: var(--text-faint);
+        }
+
+        .ficha-titulo {
+            font-size: 14.5px;
+            font-weight: 600;
+            margin: 0;
+        }
+
+        .ficha-linea {
+            font-size: 12.5px;
+            color: var(--text-dim);
+            margin: 3px 0;
+        }
+
+        .ficha-linea strong {
+            color: var(--text);
+            font-weight: 500;
+        }
+
+        .ficha-acciones {
+            display: flex;
+            gap: 6px;
+            margin-top: 10px;
+        }
+
+        .ficha-acciones button {
+            font-size: 11.5px;
+            padding: 5px 9px;
+            border-radius: 6px;
+            border: 1px solid var(--border);
+            background: var(--bg-elev);
+            color: var(--text-dim);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            transition: all 0.15s ease;
+        }
+
+        .ficha-acciones button:hover {
+            color: var(--text);
+            border-color: var(--text-faint);
+        }
+
+        .ficha-acciones svg {
+            width: 12px;
+            height: 12px;
+        }
+
+        .estado-vacio {
+            grid-column: 1/-1;
+            text-align: center;
+            padding: 36px 20px;
+            color: var(--text-faint);
+            border: 1px dashed var(--border);
+            border-radius: 12px;
+            font-size: 13px;
+        }
+
+        .feedback {
+            display: none;
+            font-size: 12.5px;
+            padding: 9px 12px;
+            border-radius: 8px;
+            margin-top: 12px;
+            align-items: center;
+            gap: 7px;
+        }
+
+        .feedback-visible {
+            display: flex;
+            animation: entrar 0.25s ease both;
+        }
+
+        .feedback-exito {
+            background: rgba(52, 211, 153, 0.1);
+            color: var(--ok);
+            border: 1px solid rgba(52, 211, 153, 0.3);
+        }
+
+        .feedback-error {
+            background: rgba(242, 102, 95, 0.1);
+            color: var(--danger);
+            border: 1px solid rgba(242, 102, 95, 0.3);
+        }
+
+        .feedback-alerta {
+            background: rgba(232, 163, 61, 0.1);
+            color: var(--warn);
+            border: 1px solid rgba(232, 163, 61, 0.3);
+        }
+
+        .aviso-solo-lectura {
+            font-size: 12px;
+            color: var(--text-dim);
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 10px 12px;
+            margin-bottom: 16px;
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        @keyframes entrar {
+            from {
+                opacity: 0;
+                transform: translateY(6px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes sacude {
+
+            10%,
+            90% {
+                transform: translateX(-1px);
+            }
+
+            20%,
+            80% {
+                transform: translateX(2px);
+            }
+
+            30%,
+            50%,
+            70% {
+                transform: translateX(-4px);
+            }
+
+            40%,
+            60% {
+                transform: translateX(4px);
+            }
+        }
+
+        .sacudir {
+            animation: sacude 0.5s ease;
+        }
+
+        @keyframes pulso {
+
+            0%,
+            100% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0.35;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            * {
+                animation: none !important;
+                transition: none !important;
+            }
+        }
+
+        ::-webkit-scrollbar {
+            width: 9px;
+            height: 9px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--border);
+            border-radius: 6px;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="bg-atmosfera"></div>
+
+    <!-- ============ LOGIN ============ -->
+    <section id="vista-login" class="vista-auth">
+        <div class="tarjeta-auth">
+            <div class="mb-6">
+                <p class="font-mono text-[11px] text-[var(--text-faint)] mb-1">// gestión interna</p>
+                <h1 class="font-display text-2xl font-semibold">CodeHub</h1>
+                <p class="text-[13px] text-[var(--text-dim)] mt-1">Clientes, equipo y proyectos en un solo lugar.</p>
+            </div>
+
+            <div class="campo mb-3">
+                <label class="etiqueta">USUARIO</label>
+                <div class="prompt-field">
+                    <span class="simbolo font-mono">&gt;_</span>
+                    <input id="login-usuario" type="text" placeholder="tu.usuario" autocomplete="username" />
+                </div>
+            </div>
+            <div class="campo mb-1">
+                <label class="etiqueta">CONTRASEÑA</label>
+                <div class="prompt-field">
+                    <span class="simbolo font-mono">**</span>
+                    <input id="login-password" type="password" placeholder="••••••••" autocomplete="current-password" />
+                </div>
+            </div>
+
+            <div id="login-feedback" class="feedback"></div>
+
+            <button class="btn-primario w-full mt-4" onclick="iniciarSesion()">
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" class="w-4 h-4">
+                    <path stroke-linecap="round" stroke-linejoin="round"
+                        d="M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6a2.25 2.25 0 00-2.25 2.25v13.5A2.25 2.25 0 007.5 21h6a2.25 2.25 0 002.25-2.25V15M12 9l3 3m0 0l-3 3m3-3H3" />
+                </svg>
+                Entrar
+            </button>
+
+            <p class="text-center mt-5 text-[13px] text-[var(--text-dim)]">
+                ¿No tienes cuenta? <a class="enlace-sutil" style="text-decoration:underline;"
+                    onclick="mostrarVista('registro')">Regístrate</a>
+            </p>
+        </div>
+    </section>
+
+    <!-- ============ REGISTRO ============ -->
+    <section id="vista-registro" class="vista-auth hidden">
+        <div class="tarjeta-auth">
+            <div class="mb-6">
+                <p class="font-mono text-[11px] text-[var(--text-faint)] mb-1">// nueva cuenta</p>
+                <h1 class="font-display text-2xl font-semibold">Crear cuenta</h1>
+                <p class="text-[13px] text-[var(--text-dim)] mt-1">Las cuentas de administrador se crean por separado.
+                </p>
+            </div>
+
+            <div class="campo mb-3">
+                <label class="etiqueta">USUARIO</label>
+                <div class="prompt-field"><span class="simbolo font-mono">&gt;_</span><input id="reg-usuario"
+                        type="text" placeholder="tu.usuario" /></div>
+            </div>
+            <div class="campo mb-3">
+                <label class="etiqueta">CORREO</label>
+                <div class="prompt-field"><span class="simbolo font-mono">@</span><input id="reg-correo" type="email"
+                        placeholder="tu@correo.com" /></div>
+            </div>
+            <div class="campo mb-3">
+                <label class="etiqueta">CONTRASEÑA</label>
+                <div class="prompt-field"><span class="simbolo font-mono">**</span><input id="reg-password"
+                        type="password" placeholder="••••••••" /></div>
+            </div>
+            <div class="campo mb-3">
+                <label class="etiqueta">CONFIRMAR CONTRASEÑA</label>
+                <div class="prompt-field"><span class="simbolo font-mono">**</span><input id="reg-password2"
+                        type="password" placeholder="••••••••" /></div>
+            </div>
+            <div class="campo mb-1">
+                <label class="etiqueta">TIPO DE CUENTA</label>
+                <div class="prompt-field">
+                    <span class="simbolo font-mono">::</span>
+                    <select id="reg-rol">
+                        <option value="CLIENTE">Cliente</option>
+                        <option value="EMPLEADO">Empleado</option>
+                        <option value="ADMIN">Administrador</option>
+                    </select>
+                    </select>
+                </div>
+            </div>
+
+            <div id="registro-feedback" class="feedback"></div>
+
+            <button class="btn-primario w-full mt-4" onclick="registrarUsuario()">
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" class="w-4 h-4">
+                    <path stroke-linecap="round" stroke-linejoin="round"
+                        d="M18 7.5v3m0 0v3m0-3h3m-3 0h-3m-2.25-4.125a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zM3 19.235v-.11a6.375 6.375 0 0112.75 0v.109A12.318 12.318 0 019.374 21c-2.331 0-4.512-.645-6.374-1.766z" />
+                </svg>
+                Crear cuenta
+            </button>
+
+            <p class="text-center mt-5 text-[13px] text-[var(--text-dim)]">
+                ¿Ya tienes cuenta? <a class="enlace-sutil" style="text-decoration:underline;"
+                    onclick="mostrarVista('login')">Inicia sesión</a>
+            </p>
+        </div>
+    </section>
+
+    <!-- ============ APP ============ -->
+    <div id="vista-app" class="hidden">
+        <aside id="sidebar">
+            <div class="marca">
+                <span class="marca-punto"></span>
+                <span class="font-display text-[15px] font-semibold">CodeHub</span>
+            </div>
+
+            <button class="nav-btn" data-target="clientes" data-roles="ROLE_ADMIN" style="--nav-accent:var(--cliente)"
+                onclick="cambiarSeccion('clientes')">
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8">
+                    <path stroke-linecap="round" stroke-linejoin="round"
+                        d="M2.25 21h19.5m-18-18v18m10.5-18v18m6-13.5V21M6.75 6.75h.75m-.75 3h.75m-.75 3h.75m3-6h.75m-.75 3h.75m-.75 3h.75M6.75 21v-3.375c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21" />
+                </svg>
+                <span>Clientes</span>
+                <span class="contador" id="count-clientes">0</span>
+            </button>
+            <button class="nav-btn" data-target="empleados" data-roles="ROLE_ADMIN,ROLE_EMPLEADO"
+                style="--nav-accent:var(--empleado)" onclick="cambiarSeccion('empleados')">
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8">
+                    <path stroke-linecap="round" stroke-linejoin="round"
+                        d="M18 18.72a9.094 9.094 0 003.741-.479 3 3 0 00-4.682-2.72m.94 3.198l.001.031c0 .225-.012.447-.037.666A11.944 11.944 0 0112 21c-2.17 0-4.207-.576-5.963-1.584A6.062 6.062 0 016 18.719m12 0a5.971 5.971 0 00-.941-3.197m0 0A5.995 5.995 0 0012 12.75a5.995 5.995 0 00-5.058 2.772m0 0a3 3 0 00-4.681 2.72 8.986 8.986 0 003.74.477m.94-3.197a5.971 5.971 0 00-.94 3.197M15 6.75a3 3 0 11-6 0 3 3 0 016 0zm6 3a2.25 2.25 0 11-4.5 0 2.25 2.25 0 014.5 0zm-13.5 0a2.25 2.25 0 11-4.5 0 2.25 2.25 0 014.5 0z" />
+                </svg>
+                <span>Empleados</span>
+                <span class="contador" id="count-empleados">0</span>
+            </button>
+            <button class="nav-btn" data-target="perfiles" data-roles="ROLE_ADMIN,ROLE_EMPLEADO"
+                style="--nav-accent:var(--perfil)" onclick="cambiarSeccion('perfiles')">
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8">
+                    <path stroke-linecap="round" stroke-linejoin="round"
+                        d="M17.982 18.725A7.488 7.488 0 0012 15.75a7.488 7.488 0 00-5.982 2.975m11.963 0a9 9 0 10-11.963 0m11.963 0A8.966 8.966 0 0112 21a8.966 8.966 0 01-5.982-2.275M15 9.75a3 3 0 11-6 0 3 3 0 016 0z" />
+                </svg>
+                <span>Perfiles</span>
+                <span class="contador" id="count-perfiles">0</span>
+            </button>
+            <button class="nav-btn" data-target="proyectos" data-roles="ROLE_ADMIN,ROLE_EMPLEADO,ROLE_CLIENTE"
+                style="--nav-accent:var(--proyecto)" onclick="cambiarSeccion('proyectos')">
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8">
+                    <path stroke-linecap="round" stroke-linejoin="round"
+                        d="M3.75 9.776c.112-.017.227-.026.344-.026h15.812c.117 0 .232.009.344.026m-16.5 0a2.25 2.25 0 00-1.883 2.542l.857 6a2.25 2.25 0 002.227 1.932H19.05a2.25 2.25 0 002.227-1.932l.857-6a2.25 2.25 0 00-1.883-2.542m-16.5 0V6A2.25 2.25 0 016 3.75h3.879a1.5 1.5 0 011.06.44l2.122 2.12a1.5 1.5 0 001.06.44H18A2.25 2.25 0 0120.25 9v.776" />
+                </svg>
+                <span>Proyectos</span>
+                <span class="contador" id="count-proyectos">0</span>
+            </button>
+
+            <div class="flex-1"></div>
+
+            <button class="nav-btn" onclick="cerrarSesion()" style="color:var(--danger)">
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8">
+                    <path stroke-linecap="round" stroke-linejoin="round"
+                        d="M8.25 9V5.25A2.25 2.25 0 0110.5 3h6a2.25 2.25 0 012.25 2.25v13.5A2.25 2.25 0 0116.5 21h-6a2.25 2.25 0 01-2.25-2.25V15M12 9l-3 3m0 0l3 3m-3-3h12.75" />
+                </svg>
+                <span>Cerrar sesión</span>
+            </button>
+        </aside>
+
+        <div id="panel-principal">
+            <header id="topbar">
+                <p class="prompt-sesion"><span class="usr" id="topbar-usuario">usuario</span>@codehub<span
+                        id="topbar-cursor">▍</span></p>
+                <span class="badge-rol" id="topbar-rol">ROL</span>
+            </header>
+
+            <main>
+                <!-- CLIENTES -->
+                <section id="seccion-clientes" class="seccion-entidad hidden">
+                    <div class="cabecera-seccion">
+                        <div>
+                            <h2 class="titulo-seccion">Clientes</h2>
+                            <p class="subtitulo-seccion">Empresas con proyectos activos o potenciales.</p>
+                        </div>
+                    </div>
+                    <div class="layout-entidad">
+                        <div class="panel-form" style="--form-accent:var(--cliente)" id="panelform-clientes">
+                            <h3><span id="form-titulo-clientes">Nuevo cliente</span><span
+                                    class="insignia-edicion hidden" id="insignia-clientes"></span></h3>
+                            <div class="campo"><label>Nombre de contacto</label><input id="cli-nombre" type="text"
+                                    maxlength="100" /></div>
+                            <div class="campo"><label>Empresa</label><input id="cli-empresa" type="text"
+                                    maxlength="100" /></div>
+                            <div class="campo"><label>Teléfono (10 dígitos)</label><input id="cli-telefono" type="text"
+                                    maxlength="10" pattern="[0-9]{10}" /></div>
+                            <div class="fila-botones">
+                                <button class="btn-primario flex-1" onclick="guardarCliente()"
+                                    id="btn-guardar-clientes">Guardar cliente</button>
+                                <button class="btn-secundario hidden" id="btn-cancelar-clientes"
+                                    onclick="cancelarEdicion('clientes')">Cancelar</button>
+                            </div>
+                            <div id="feedback-clientes" class="feedback"></div>
+                        </div>
+                        <div class="rejilla" id="grid-clientes"></div>
+                    </div>
+                </section>
+
+                <!-- EMPLEADOS -->
+                <section id="seccion-empleados" class="seccion-entidad hidden">
+                    <div class="cabecera-seccion">
+                        <div>
+                            <h2 class="titulo-seccion">Empleados</h2>
+                            <p class="subtitulo-seccion">Equipo interno de CodeHub.</p>
+                        </div>
+                    </div>
+                    <div class="layout-entidad">
+                        <div class="panel-form" style="--form-accent:var(--empleado)" id="panelform-empleados">
+                            <h3><span id="form-titulo-empleados">Nuevo empleado</span><span
+                                    class="insignia-edicion hidden" id="insignia-empleados"></span></h3>
+                            <div class="campo"><label>Cédula (10 dígitos)</label><input id="emp-cedula" type="text"
+                                    maxlength="10" /></div>
+                            <div class="campo"><label>Nombres</label><input id="emp-nombres" type="text" /></div>
+                            <div class="campo"><label>Apellidos</label><input id="emp-apellidos" type="text" /></div>
+                            <div class="campo"><label>Correo</label><input id="emp-correo" type="email" /></div>
+                            <div class="campo"><label>Cargo</label><input id="emp-cargo" type="text" /></div>
+                            <div class="campo"><label>Departamento</label><input id="emp-departamento" type="text" />
+                            </div>
+                            <div class="campo"><label>Salario</label><input id="emp-salario" type="number" step="0.01"
+                                    min="0" /></div>
+                            <div class="fila-botones">
+                                <button class="btn-primario flex-1" onclick="guardarEmpleado()"
+                                    id="btn-guardar-empleados">Guardar empleado</button>
+                                <button class="btn-secundario hidden" id="btn-cancelar-empleados"
+                                    onclick="cancelarEdicion('empleados')">Cancelar</button>
+                            </div>
+                            <div id="feedback-empleados" class="feedback"></div>
+                        </div>
+                        <div class="rejilla" id="grid-empleados"></div>
+                    </div>
+                </section>
+
+                <!-- PERFILES -->
+                <section id="seccion-perfiles" class="seccion-entidad hidden">
+                    <div class="cabecera-seccion">
+                        <div>
+                            <h2 class="titulo-seccion">Perfiles de empleado</h2>
+                            <p class="subtitulo-seccion">Datos extendidos: modalidad, especialidad y contratación.</p>
+                        </div>
+                    </div>
+                    <div class="layout-entidad">
+                        <div class="panel-form" style="--form-accent:var(--perfil)" id="panelform-perfiles">
+                            <h3><span id="form-titulo-perfiles">Nuevo perfil</span><span class="insignia-edicion hidden"
+                                    id="insignia-perfiles"></span></h3>
+                            <div class="campo"><label>Empleado</label><select id="per-empleado"></select></div>
+                            <div class="campo"><label>Teléfono personal (10 dígitos)</label><input id="per-telefono"
+                                    type="text" maxlength="10" /></div>
+                            <div class="campo"><label>Dirección</label><input id="per-direccion" type="text" /></div>
+                            <div class="campo"><label>Fecha de contratación</label><input id="per-fecha" type="date" />
+                            </div>
+                            <div class="campo"><label>Especialidad técnica</label><input id="per-especialidad"
+                                    type="text" /></div>
+                            <div class="campo"><label>Certificaciones (opcional)</label><input id="per-certificaciones"
+                                    type="text" /></div>
+                            <div class="campo"><label>Modalidad de trabajo</label>
+                                <select id="per-modalidad">
+                                    <option value="PRESENCIAL">Presencial</option>
+                                    <option value="REMOTO">Remoto</option>
+                                    <option value="HIBRIDO">Híbrido</option>
+                                </select>
+                            </div>
+                            <div class="fila-botones">
+                                <button class="btn-primario flex-1" onclick="guardarPerfil()"
+                                    id="btn-guardar-perfiles">Guardar perfil</button>
+                                <button class="btn-secundario hidden" id="btn-cancelar-perfiles"
+                                    onclick="cancelarEdicion('perfiles')">Cancelar</button>
+                            </div>
+                            <div id="feedback-perfiles" class="feedback"></div>
+                        </div>
+                        <div class="rejilla" id="grid-perfiles"></div>
+                    </div>
+                </section>
+
+                <!-- PROYECTOS -->
+                <section id="seccion-proyectos" class="seccion-entidad hidden">
+                    <div class="cabecera-seccion">
+                        <div>
+                            <h2 class="titulo-seccion">Proyectos</h2>
+                            <p class="subtitulo-seccion">Trabajo en curso y su asignación.</p>
+                        </div>
+                        <button class="btn-secundario" onclick="descargarReportePdf()">
+                            <span class="inline-flex items-center gap-2"><svg class="w-3.5 h-3.5" fill="none"
+                                    stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                        d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 12m0 0l4.5-4.5M12 12V3" />
+                                </svg>Reporte PDF</span>
+                        </button>
+                    </div>
+
+                    <div id="aviso-solo-lectura-proyectos" class="aviso-solo-lectura hidden">
+                        <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"
+                            stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round"
+                                d="M11.25 11.25l.041-.02a.75.75 0 011.063.852l-.708 2.836a.75.75 0 001.063.853l.041-.021M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9-3.75h.008v.008H12V8.25z" />
+                        </svg>
+                        Vista de solo lectura: tu cuenta de cliente puede ver el estado de los proyectos.
+                    </div>
+
+                    <div class="layout-entidad" id="layout-proyectos">
+                        <div class="panel-form" style="--form-accent:var(--proyecto)" id="panelform-proyectos">
+                            <h3><span id="form-titulo-proyectos">Nuevo proyecto</span><span
+                                    class="insignia-edicion hidden" id="insignia-proyectos"></span></h3>
+                            <div class="campo"><label>Nombre</label><input id="pro-nombre" type="text" /></div>
+                            <div class="campo"><label>Descripción</label><textarea id="pro-descripcion"
+                                    maxlength="500"></textarea></div>
+                            <div class="campo"><label>Estado</label>
+                                <select id="pro-estado">
+                                    <option value="PLANIFICACION">Planificación</option>
+                                    <option value="EN_PROGRESO">En progreso</option>
+                                    <option value="EN_PAUSA">En pausa</option>
+                                    <option value="COMPLETADO">Completado</option>
+                                    <option value="CANCELADO">Cancelado</option>
+                                </select>
+                            </div>
+                            <div class="campo"><label>Fecha de inicio</label><input id="pro-fecha" type="date" /></div>
+                            <div class="campo"><label>Presupuesto (USD)</label><input id="pro-presupuesto" type="number"
+                                    step="0.01" min="0" /></div>
+                            <div class="campo">
+                                <label>Cliente</label>
+                                <select id="pro-cliente"></select>
+                                <input id="pro-cliente-manual" type="number" min="1" placeholder="ID de cliente"
+                                    class="hidden" style="margin-top:8px" />
+                                <p class="text-[11px] hidden" id="pro-cliente-aviso"
+                                    style="color:var(--warn);margin-top:5px;">Tu rol no tiene acceso al listado de
+                                    clientes; ingresa el ID manualmente.</p>
+                            </div>
+                            <div class="campo"><label>Empleados asignados</label>
+                                <div class="lista-check" id="pro-empleados-lista"></div>
+                            </div>
+                            <div class="fila-botones">
+                                <button class="btn-primario flex-1" onclick="guardarProyecto()"
+                                    id="btn-guardar-proyectos">Guardar proyecto</button>
+                                <button class="btn-secundario hidden" id="btn-cancelar-proyectos"
+                                    onclick="cancelarEdicion('proyectos')">Cancelar</button>
+                            </div>
+                            <div id="feedback-proyectos" class="feedback"></div>
+                        </div>
+                        <div class="rejilla" id="grid-proyectos"></div>
+                    </div>
+                </section>
+            </main>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+
+</html>
